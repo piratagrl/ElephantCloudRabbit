@@ -87,7 +87,9 @@
     }
     .hold-btn.holding { transform: scale(0.95); }
     .hold-ring { position: relative; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .hold-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+    .hold-ring > svg.ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+    .hold-icon { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; }
+    .hold-icon svg { width: 20px; height: 20px; display: block; }
     .hold-meta { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
     .hold-label { font-size: 14px; white-space: nowrap; }
     .hold-hint { font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; }
@@ -746,10 +748,10 @@
       var wrap = document.createElement('div'); wrap.className = 'hold-wrap ' + (side === 'left' ? 'hold-left' : 'hold-right');
       var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'hold-btn';
       var circ = 2 * Math.PI * 22;
-      btn.innerHTML = '<div class="hold-ring"><svg viewBox="0 0 52 52">'
+      btn.innerHTML = '<div class="hold-ring"><svg class="ring-svg" viewBox="0 0 52 52">'
         + '<circle cx="26" cy="26" r="22" fill="none" stroke="'+(mode==='bw'?'rgba(0,0,0,0.18)':'rgba(31,42,68,0.12)')+'" stroke-width="4.5"/>'
         + '<circle class="prog" cx="26" cy="26" r="22" fill="none" stroke="'+(mode==='bw'?'#000':'#FF8E7E')+'" stroke-width="5" stroke-linecap="round" stroke-dasharray="'+circ+'" stroke-dashoffset="'+circ+'"/>'
-        + '</svg>'+iconSVG+'</div><div class="hold-meta"><span class="hold-label">'+label+'</span><span class="hold-hint">'+hint+'</span></div>';
+        + '</svg><span class="hold-icon">'+iconSVG+'</span></div><div class="hold-meta"><span class="hold-label">'+label+'</span><span class="hold-hint">'+hint+'</span></div>';
       var prog = btn.querySelector('.prog'), hintEl = btn.querySelector('.hold-hint');
       var start = null, raf = null, done = false;
       function stop() {
@@ -1315,19 +1317,20 @@
       var zone = document.createElement('div');
       zone.style.cssText = 'pointer-events:none;position:absolute;left:0;right:0;bottom:0;border-top:5px dashed '+(bw?'#000':'rgba(226,182,121,0.65)')+';background:'+(bw?'rgba(255,255,255,0.8)':'rgba(255,249,240,0.55)');
       st.appendChild(zone);
-      var mascots = document.createElement('div'); mascots.style.cssText = 'pointer-events:none;position:absolute;left:50%;transform:translateX(-50%);z-index:10;transition:transform 0.25s ease';
-      mascots.innerHTML = cloudTrioSVG(false); st.appendChild(mascots);
-      var basket = document.createElement('div'); basket.style.cssText = 'pointer-events:none;position:absolute;left:50%;transform:translateX(-50%);z-index:20';
-      basket.innerHTML = basketSVG(); st.appendChild(basket);
+      var basketWrap = document.createElement('div'); basketWrap.style.cssText = 'pointer-events:none;position:absolute;left:50%;transform:translateX(-50%);z-index:20';
+      var mascots = document.createElement('div'); mascots.style.cssText = 'position:absolute;left:50%;bottom:46%;width:54%;transform:translateX(-50%);z-index:0;transition:transform 0.25s ease';
+      mascots.innerHTML = cloudTrioSVG(false);
+      var basket = document.createElement('div'); basket.style.cssText = 'position:relative;z-index:10';
+      basket.innerHTML = basketSVG();
+      basketWrap.appendChild(mascots); basketWrap.appendChild(basket);
+      st.appendChild(basketWrap);
       var cue = document.createElement('div'); cue.className = 'bottom-cue'; cue.textContent = 'Drag or tap any toy into the basket!'; st.appendChild(cue);
 
       function applyLayout() {
         var sl = isShortLandscape();
         zone.style.height = sl ? '38%' : '36%';
-        mascots.style.bottom = sl ? '74px' : '104px';
-        mascots.style.width = sl ? '112px' : '192px';
-        basket.style.bottom = sl ? '28px' : '32px';
-        basket.style.width = sl ? 'min(56vw,270px)' : 'min(92vw,420px)';
+        basketWrap.style.bottom = sl ? '28px' : '32px';
+        basketWrap.style.width = sl ? 'min(56vw,270px)' : 'min(92vw,420px)';
         var sz = sl ? 'clamp(62px,18vh,84px)' : 'clamp(78px,13vh,100px)';
         var slots = sl ? LANDSCAPE : PORTRAIT;
         toys.forEach(function(t) {
@@ -1345,8 +1348,8 @@
         t.el.style.left = '50%'; t.el.style.top = '80%'; t.el.style.transform = 'translate(-50%,-50%) scale(0.45)'; t.el.style.opacity = '0';
         count++; counter.textContent = String(count);
         audio.basket(count); haptic(22); audio.speak(count + '!', { pitch: 1.24, rate: 0.98 });
-        basket.classList.remove('basket-bounce'); void basket.offsetWidth; basket.classList.add('basket-bounce');
-        mascots.innerHTML = cloudTrioSVG(true); mascots.style.transform = 'translateX(-50%) translateY(-12px) scale(1.12)';
+        basketWrap.classList.remove('basket-bounce'); void basketWrap.offsetWidth; basketWrap.classList.add('basket-bounce');
+        mascots.innerHTML = cloudTrioSVG(true); mascots.style.transform = 'translateX(-50%) translateY(-10px) scale(1.1)';
         setTimeout(function() { mascots.innerHTML = cloudTrioSVG(false); mascots.style.transform = 'translateX(-50%)'; }, 900);
         burstConfetti(st, st.clientWidth * 0.5, st.clientHeight * 0.78, 12, '#FFD23F');
         if (count % 5 === 0) {
@@ -1407,13 +1410,13 @@
       root.innerHTML = '';
 
       if (activity !== 'home') {
-        root.appendChild(makeHoldButton('left', 1400, '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></svg>', 'Home', 'Hold 1.5s', function() {
+        root.appendChild(makeHoldButton('left', 1400, '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>', 'Home', 'Hold 1.5s', function() {
           audio.mode(); go('home');
         }));
       }
       var modeIcon = mode === 'color'
-        ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.5" fill="currentColor"/><circle cx="15" cy="10" r="1.5" fill="currentColor"/><circle cx="12" cy="15" r="1.5" fill="currentColor"/></svg>'
-        : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>';
+        ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>'
+        : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12v12z"/></svg>';
       root.appendChild(makeHoldButton('right', 2000, modeIcon, mode === 'color' ? 'Color' : 'B & W', 'Hold 2s', function() {
         mode = mode === 'color' ? 'bw' : 'color';
         audio.mode();
